@@ -7,6 +7,7 @@ export const useSimulations = () => {
   const [simulations, setSimulations] = useState<Simulation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [clearing, setClearing] = useState(false);
 
   const fetchSimulations = async () => {
     try {
@@ -25,7 +26,17 @@ export const useSimulations = () => {
     fetchSimulations();
   }, []);
 
-  return { simulations, loading, error, refetch: fetchSimulations };
+  const clearHistory = async () => {
+    try {
+      setClearing(true);
+      await api.clearAllSimulations();
+      await fetchSimulations();
+    } finally {
+      setClearing(false);
+    }
+  };
+
+  return { simulations, loading, error, refetch: fetchSimulations, clearHistory, clearing };
 };
 
 export const useSimulation = (id: string | null) => {

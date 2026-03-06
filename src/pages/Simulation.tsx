@@ -6,7 +6,9 @@ import Button from '../components/Button';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { useRunSimulation } from '../hooks/useSimulations';
 import { SimulationInput } from '../lib/types';
-import { generatePersonas } from "../lib/ai/generatePersonas"
+import { generatePersonas } from "../lib/ai/generatePersonas";
+import { supabase } from "../lib/supabase";
+
 export default function Simulation() {
   
   const navigate = useNavigate();
@@ -21,25 +23,60 @@ export default function Simulation() {
     industry_domain: 'Fashion',
   });
 
+  const [productFile, setProductFile] = useState<File | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsGenerating(true);
+
+    try {
+      // 1️⃣ If a product image is provided, upload it to Supabase Storage
+      let productImageUrl: string | undefined;
+      if (productFile) {
+        const ext = productFile.name.split('.').pop() || 'png';
+        const filePath = `product-images/${Date.now()}-${Math.random()
+          .toString(36)
+          .slice(2)}.${ext}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('product-images')
+          .upload(filePath, productFile, {
+            cacheControl: '3600',
+            upsert: false,
+          });
+
+        if (uploadError) {
+          console.error('Failed to upload product image:', uploadError);
+        } else {
+          const { data: publicData } = supabase.storage
+            .from('product-images')
+            .getPublicUrl(filePath);
+          productImageUrl = publicData.publicUrl;
+        }
+      }
+
+      const inputWithImage: SimulationInput = {
+        ...formData,
+        product_image_url: productImageUrl,
+      };
+
+      // 2️⃣ Generate personas based on description text
+      const personas = await generatePersonas(inputWithImage.product_description);
+      console.log("Generated Personas:", personas);
+
+      // 3️⃣ Run existing simulation logic with image-aware input
+      const simulationId = await runSimulation(inputWithImage);
   
-    // 1️⃣ Generate personas first
-    const personas = await generatePersonas(formData.product_description);
-  
-    console.log("Generated Personas:", personas);
-  
-    // 2️⃣ Run existing simulation logic
-    const simulationId = await runSimulation(formData);
-  
-    if (simulationId) {
-      setTimeout(() => {
-        navigate(`/results/${simulationId}`);
-      }, 500);
-    } else {
+      if (simulationId) {
+        setTimeout(() => {
+          navigate(`/results/${simulationId}`);
+        }, 500);
+      } else {
+        setIsGenerating(false);
+      }
+    } catch (err) {
+      console.error('Simulation failed:', err);
       setIsGenerating(false);
     }
   };
@@ -93,12 +130,32 @@ export default function Simulation() {
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Product Image</label>
-                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-400 transition-colors cursor-pointer">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Product Image (optional)
+                    </label>
+                    <label className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-400 transition-colors cursor-pointer block">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] || null;
+                          setProductFile(file);
+                        }}
+                      />
                       <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                      <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
-                      <p className="text-xs text-gray-500 mt-1">PNG, JPG up to 10MB</p>
-                    </div>
+                      <p className="text-sm text-gray-600">
+                        Click to upload or drag and drop
+                      </p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        PNG, JPG up to 10MB
+                      </p>
+                      {productFile && (
+                        <p className="text-xs text-gray-700 mt-2">
+                          Selected: {productFile.name}
+                        </p>
+                      )}
+                    </label>
                   </div>
 
                   <div>

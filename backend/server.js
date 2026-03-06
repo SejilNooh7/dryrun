@@ -28,7 +28,7 @@ function fallbackImageUrl(prompt) {
 
 app.post("/generate-image", async (req, res) => {
   try {
-    const prompt = req.body.prompt
+    const { prompt, imageUrl: baseImageUrl } = req.body
 
     if (!prompt) {
       return res.status(400).json({ error: "Missing prompt" })
@@ -40,16 +40,26 @@ app.post("/generate-image", async (req, res) => {
         .json({ error: "NANOBANANA_API_KEY is not configured on the server" })
     }
 
-    console.log("Generating image with NanoBanana for prompt:", prompt)
+    console.log("Generating image with NanoBanana for prompt:", prompt, "base image:", baseImageUrl)
 
-    // 1) Create generation task
+    // 1) Create generation task (text-to-image or edit, depending on baseImageUrl)
+    const payload = baseImageUrl
+      ? {
+          type: "edit",
+          prompt,
+          images: [baseImageUrl],
+          aspect_ratio: "16:9",
+          resolution: "1k"
+        }
+      : {
+          prompt,
+          aspect_ratio: "16:9",
+          resolution: "1k"
+        }
+
     const generateResponse = await axios.post(
       `${NANOBANANA_BASE_URL}/api/generate`,
-      {
-        prompt,
-        aspect_ratio: "16:9",
-        resolution: "1k"
-      },
+      payload,
       {
         headers: {
           Authorization: `Bearer ${process.env.NANOBANANA_API_KEY}`,

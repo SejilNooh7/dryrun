@@ -6,7 +6,7 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import { useSimulations } from '../hooks/useSimulations';
 
 export default function History() {
-  const { simulations, loading } = useSimulations();
+  const { simulations, loading, clearHistory, clearing } = useSimulations();
 
   if (loading) {
     return (
@@ -24,9 +24,24 @@ export default function History() {
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Simulation History</h1>
             <p className="text-gray-600">View all your past product simulations</p>
           </div>
-          <Link to="/simulation">
-            <Button variant="primary">New Simulation</Button>
-          </Link>
+          <div className="flex items-center space-x-3">
+            {simulations.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={clearing}
+                onClick={() => {
+                  if (!window.confirm('Clear all simulation history? This cannot be undone.')) return;
+                  clearHistory();
+                }}
+              >
+                {clearing ? 'Clearing…' : 'Clear History'}
+              </Button>
+            )}
+            <Link to="/simulation">
+              <Button variant="primary">New Simulation</Button>
+            </Link>
+          </div>
         </div>
 
         {simulations.length === 0 ? (

@@ -1,5 +1,6 @@
 export async function generateProductImage(
-  prompt: string
+  prompt: string,
+  baseImageUrl?: string | undefined
 ): Promise<string | null> {
   try {
     const response = await fetch("http://localhost:5000/generate-image", {
@@ -7,7 +8,7 @@ export async function generateProductImage(
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ prompt })
+      body: JSON.stringify({ prompt, imageUrl: baseImageUrl ?? null })
     })
 
     if (!response.ok) {

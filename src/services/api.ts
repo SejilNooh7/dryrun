@@ -27,7 +27,7 @@ export const generateProductVariants = async (
     
     const imagePrompt = `${variantNames[i]} product design, ${input.product_description}, studio product photography, modern lighting`;
 
-    const imageUrl = await generateProductImage(imagePrompt);
+    const imageUrl = await generateProductImage(imagePrompt, input.product_image_url);
     console.log("Generated image URL:", imageUrl)
     const sentimentScore = Math.random() * 30 + 70;
     const purchaseLikelihood = Math.random() * 25 + 65;
@@ -207,4 +207,20 @@ export const getInsights = async (simulationId: string) => {
 
   if (error) throw error;
   return data;
+};
+
+export const clearAllSimulations = async () => {
+  // Delete dependent records first to avoid foreign key constraints,
+  // then delete simulations themselves.
+  const tables = ['variants', 'personas', 'insights', 'simulations'] as const;
+
+  for (const table of tables) {
+    const { error } = await supabase
+      .from(table)
+      .delete()
+      // Delete all rows by selecting every non-null id
+      .not('id', 'is', null);
+
+    if (error) throw error;
+  }
 };
