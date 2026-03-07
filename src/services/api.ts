@@ -1,6 +1,8 @@
 import { supabase } from '../lib/supabase';
 import { SimulationInput, Variant, Persona, Insight } from '../lib/types';
 import { generatePersonas } from "../lib/ai/generatePersonas";
+import { analyzeVariantPerformance } from "../lib/ai/analyzeVariantPerformance";
+import { generateStrategicInsights } from "../lib/ai/generateStrategicInsights";
 import { generateVariantImage } from "../lib/ai/generateVariantImage";
 import { generateProductImage } from "../lib/ai/generateProductImage";
 
@@ -39,12 +41,6 @@ export const generateProductVariants = async (
 
     const imageUrl = await generateProductImage(imagePrompt, input.product_image_url);
     console.log("Generated variant image URL:", imageUrl)
-    const sentimentScore = Math.random() * 30 + 70;
-    const purchaseLikelihood = Math.random() * 25 + 65;
-    const riskScore = Math.random() * 30 + 20;
-
-    const overallScore =
-      (sentimentScore + purchaseLikelihood + (100 - riskScore)) / 3;
 
     const { data, error } = await supabase
       .from('variants')
@@ -52,11 +48,11 @@ export const generateProductVariants = async (
         simulation_id: simulationId,
         variant_name: variantNames[i],
         description: variantDescriptions[i],
-        image_url: imageUrl,   // ✅ correctly placed
-        sentiment_score: sentimentScore,
-        purchase_likelihood: purchaseLikelihood,
-        risk_score: riskScore,
-        overall_score: overallScore,
+        image_url: imageUrl,
+        sentiment_score: 0,
+        purchase_likelihood: 0,
+        risk_score: 0,
+        overall_score: 0,
       })
       .select()
       .single();
@@ -101,33 +97,43 @@ export const generateCustomerPersonas = async (
 };
 export const evaluateProductVariants = async (
   simulationId: string,
-  variants: Variant[]
+  simulationInput: SimulationInput,
+  variants: Variant[],
+  personas: Persona[]
 ): Promise<Insight> => {
-  await new Promise((resolve) => setTimeout(resolve, 1000));
+  const analyzedVariants = await analyzeVariantPerformance(
+    simulationInput,
+    variants,
+    personas
+  );
 
-  const strengths = [
-    'Strong premium aesthetic appeal across all demographics',
-    'Clear value proposition aligned with target market',
-    'Modern design language resonates with urban professionals',
-    'Competitive pricing strategy for the quality offered',
-  ];
+  for (const variant of analyzedVariants) {
+    const { error } = await supabase
+      .from('variants')
+      .update({
+        sentiment_score: variant.sentiment_score,
+        purchase_likelihood: variant.purchase_likelihood,
+        risk_score: variant.risk_score,
+        overall_score: variant.overall_score,
+      })
+      .eq('id', variant.id);
 
-  const risks = [
-    'Price sensitivity detected in budget-conscious segments',
-    'Market saturation in premium category may limit growth',
-    'Younger demographics may prefer more affordable alternatives',
-  ];
+    if (error) throw error;
+  }
 
-  const recommendations =
-    'Consider launching with the Premium Edition as the flagship product while developing a more accessible tier. Focus marketing efforts on urban professionals aged 28-40. Monitor competitor pricing and adjust strategy accordingly.';
+  const insights = await generateStrategicInsights(
+    simulationInput,
+    analyzedVariants,
+    personas
+  );
 
   const { data, error } = await supabase
     .from('insights')
     .insert({
       simulation_id: simulationId,
-      strengths,
-      risks,
-      recommendations,
+      strengths: insights.strengths,
+      risks: insights.risks,
+      recommendations: insights.recommendations,
     })
     .select()
     .single();

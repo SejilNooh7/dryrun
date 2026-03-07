@@ -94,18 +94,20 @@ export const useRunSimulation = () => {
 
       await api.updateSimulation(simulation.id, { status: 'processing' });
 
-      const [variants] = await Promise.all([
+      const [variants, personas] = await Promise.all([
         api.generateProductVariants(simulation.id, input),
         api.generateCustomerPersonas(simulation.id, input),
       ]);
 
-      await api.evaluateProductVariants(simulation.id, variants);
+      await api.evaluateProductVariants(simulation.id, input, variants, personas);
 
-      const bestVariant = variants.reduce((best, current) =>
+      const refreshedVariants = await api.getVariants(simulation.id);
+
+      const bestVariant = refreshedVariants.reduce((best, current) =>
         current.overall_score > best.overall_score ? current : best
       );
 
-      const overallScore = variants.reduce((sum, v) => sum + v.overall_score, 0) / variants.length;
+      const overallScore = refreshedVariants.reduce((sum, v) => sum + v.overall_score, 0) / refreshedVariants.length;
 
       await api.updateSimulation(simulation.id, {
         status: 'completed',
