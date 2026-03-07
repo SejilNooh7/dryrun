@@ -14,7 +14,7 @@ const MAX_PROMPT_LENGTH = 500
 
 app.post("/generate-image", (req, res) => {
   try {
-    const { prompt } = req.body
+    const { prompt, imageUrl } = req.body
 
     if (!prompt || typeof prompt !== "string") {
       return res.status(400).json({ error: "Missing prompt" })
@@ -25,11 +25,26 @@ app.post("/generate-image", (req, res) => {
         ? prompt
         : prompt.slice(0, MAX_PROMPT_LENGTH).trim() + "…"
 
-    const imageUrl =
-      "https://image.pollinations.ai/prompt/" + encodeURIComponent(shortPrompt)
+    let generatedImageUrl
 
-    console.log("Pollinations image URL (prompt length):", shortPrompt.length)
-    res.json({ image_url: imageUrl })
+    if (imageUrl && typeof imageUrl === "string") {
+      generatedImageUrl =
+        "https://image.pollinations.ai/prompt/" +
+        encodeURIComponent(shortPrompt) +
+        "?model=flux&width=1024&height=1024&enhance=true&reference=" +
+        encodeURIComponent(imageUrl)
+
+      console.log("Generating variant from base image (prompt length):", shortPrompt.length)
+    } else {
+      generatedImageUrl =
+        "https://image.pollinations.ai/prompt/" +
+        encodeURIComponent(shortPrompt) +
+        "?model=flux&width=1024&height=1024&enhance=true"
+
+      console.log("Generating image from prompt only (prompt length):", shortPrompt.length)
+    }
+
+    res.json({ image_url: generatedImageUrl })
   } catch (error) {
     console.error("Image generation failed:", error)
     res.status(500).json({ error: "Image generation failed (server error)" })

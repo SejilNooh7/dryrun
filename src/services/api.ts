@@ -24,14 +24,21 @@ export const generateProductVariants = async (
   const variants: Variant[] = [];
 
   for (let i = 0; i < 3; i++) {
-    // Prompt: variant style + user's text description. When product_image_url exists,
-    // backend uses it as base image and this prompt to generate a variant.
-    const imagePrompt = input.product_image_url
-      ? `Create a ${variantNames[i]} version of this product: ${input.product_description}. Keep the same product, apply ${variantNames[i]} style, studio product photography, modern lighting.`
-      : `${variantNames[i]} product design, ${input.product_description}, studio product photography, modern lighting`;
+    let imagePrompt: string;
+
+    if (input.product_image_url) {
+      const styleModifications = [
+        'with premium materials, luxurious finishes, elegant details, high-end aesthetic',
+        'with affordable materials, practical design, simplified features, budget-friendly look',
+        'with modern materials, contemporary styling, bold colors, trendy aesthetic'
+      ];
+      imagePrompt = `${input.product_description} ${styleModifications[i]}, professional product photography, studio lighting, white background`;
+    } else {
+      imagePrompt = `${variantNames[i]} product design, ${input.product_description}, studio product photography, modern lighting`;
+    }
 
     const imageUrl = await generateProductImage(imagePrompt, input.product_image_url);
-    console.log("Generated image URL:", imageUrl)
+    console.log("Generated variant image URL:", imageUrl)
     const sentimentScore = Math.random() * 30 + 70;
     const purchaseLikelihood = Math.random() * 25 + 65;
     const riskScore = Math.random() * 30 + 20;
