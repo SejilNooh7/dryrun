@@ -25,13 +25,15 @@ export default function Simulation() {
 
   const [productFile, setProductFile] = useState<File | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [uploadWarning, setUploadWarning] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsGenerating(true);
+    setUploadWarning(null);
 
     try {
-      // 1️⃣ If a product image is provided, upload it to Supabase Storage
+      // 1️⃣ If a product image is provided, upload it to Supabase Storage (optional)
       let productImageUrl: string | undefined;
       if (productFile) {
         const ext = productFile.name.split('.').pop() || 'png';
@@ -48,6 +50,9 @@ export default function Simulation() {
 
         if (uploadError) {
           console.error('Failed to upload product image:', uploadError);
+          setUploadWarning(
+            "Product image could not be saved (create a public bucket named 'product-images' in Supabase Storage). Simulation will use your text description only."
+          );
         } else {
           const { data: publicData } = supabase.storage
             .from('product-images')
@@ -93,7 +98,9 @@ export default function Simulation() {
       <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Product Simulation</h1>
-          <p className="text-gray-600">Configure your product details and run an AI-powered simulation</p>
+          <p className="text-gray-600">
+            Upload a product image and enter a description. Variants and persona reviews are generated from both.
+          </p>
         </div>
 
         {isGenerating ? (
@@ -131,8 +138,11 @@ export default function Simulation() {
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Product Image (optional)
+                      Product Image
                     </label>
+                    <p className="text-xs text-gray-500 mb-2">
+                      Upload a photo of the product to launch. Variant images are generated from this image and your description below.
+                    </p>
                     <label className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-400 transition-colors cursor-pointer block">
                       <input
                         type="file"
@@ -157,6 +167,12 @@ export default function Simulation() {
                       )}
                     </label>
                   </div>
+
+                  {uploadWarning && (
+                    <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
+                      {uploadWarning}
+                    </div>
+                  )}
 
                   <div>
                     <label htmlFor="product_name" className="block text-sm font-medium text-gray-700 mb-2">

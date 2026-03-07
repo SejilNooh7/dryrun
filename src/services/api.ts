@@ -24,8 +24,11 @@ export const generateProductVariants = async (
   const variants: Variant[] = [];
 
   for (let i = 0; i < 3; i++) {
-    
-    const imagePrompt = `${variantNames[i]} product design, ${input.product_description}, studio product photography, modern lighting`;
+    // Prompt: variant style + user's text description. When product_image_url exists,
+    // backend uses it as base image and this prompt to generate a variant.
+    const imagePrompt = input.product_image_url
+      ? `Create a ${variantNames[i]} version of this product: ${input.product_description}. Keep the same product, apply ${variantNames[i]} style, studio product photography, modern lighting.`
+      : `${variantNames[i]} product design, ${input.product_description}, studio product photography, modern lighting`;
 
     const imageUrl = await generateProductImage(imagePrompt, input.product_image_url);
     console.log("Generated image URL:", imageUrl)

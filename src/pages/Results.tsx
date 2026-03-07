@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Trophy, TrendingUp, AlertTriangle, Lightbulb, ArrowLeft, CheckCircle } from 'lucide-react';
+import { Trophy, TrendingUp, AlertTriangle, Lightbulb, ArrowLeft, CheckCircle, ImageOff } from 'lucide-react';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -8,6 +9,7 @@ import { useSimulation } from '../hooks/useSimulations';
 export default function Results() {
   const { id } = useParams<{ id: string }>();
   const { simulation, variants, personas, insights, loading } = useSimulation(id || null);
+  const [failedImageIds, setFailedImageIds] = useState<Set<string>>(new Set());
 
   if (loading) {
     return (
@@ -94,13 +96,21 @@ export default function Results() {
                           </span>
                         )}
                       </div>
-                      {variant.image_url && (
+                      {variant.image_url && !failedImageIds.has(variant.id) ? (
                         <img
                           src={variant.image_url}
                           alt={variant.variant_name}
                           className="rounded-lg mb-3 w-full max-h-48 object-cover"
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          onError={() => setFailedImageIds((prev) => new Set(prev).add(variant.id))}
                         />
-                      )}
+                      ) : variant.image_url && failedImageIds.has(variant.id) ? (
+                        <div className="rounded-lg mb-3 w-full h-48 bg-gray-100 flex items-center justify-center gap-2 text-gray-500">
+                          <ImageOff className="w-8 h-8" />
+                          <span className="text-sm">Image could not be loaded</span>
+                        </div>
+                      ) : null}
                       <p className="text-sm text-gray-600">{variant.description}</p>
                     </div>
                     <div className="text-right">
